@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eurodesk — European options</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">European options desk</p>
+      <h1>Eurodesk</h1>
+      <p class="lede">Look up a stock, read the option chain, and price a call or put with the Black-Scholes model. Built for learning. It is not trading advice.</p>
+    </div>
+    <p id="chip" class="chip">Example ready: stock at $100</p>
+  </header>
+
+  <nav class="tabs" aria-label="Sections">
+    <button type="button" class="tab is-on" data-tab="lookup">Look up</button>
+    <button type="button" class="tab" data-tab="chain">Option chain</button>
+    <button type="button" class="tab" data-tab="price">Price &amp; payoff</button>
+    <button type="button" class="tab" data-tab="strategy">Strategy</button>
+  </nav>
+
+  <main>
+    <section id="lookup" class="panel">
+      <h2>Look up a ticker</h2>
+      <p class="intro">Start here for a live stock price. If the feed is down, the other tabs still work with numbers you type.</p>
+      <form id="lookup-form" class="bar">
+        <label class="grow">
+          <span>Ticker</span>
+          <input id="q-symbol" value="AAPL" autocomplete="off" spellcheck="false">
+          <small>A US stock or ETF symbol, such as AAPL, MSFT, or SPY.</small>
+        </label>
+        <button type="submit" class="primary" id="lookup-btn">Look up</button>
+      </form>
+      <div id="lookup-status" class="status" role="status"></div>
+      <div id="lookup-card" class="card" hidden></div>
+    </section>
+
+    <section id="chain" class="panel" hidden>
+      <h2>Option chain</h2>
+      <p class="intro">Each row is one strike. Calls are on the left, puts on the right. Prices are per share. US-listed equity options can be exercised early; the model column is still the European price, which is the usual teaching model.</p>
+      <form id="chain-form" class="fields">
+        <label>
+          <span>Ticker</span>
+          <input id="c-symbol" value="AAPL" autocomplete="off" spellcheck="false">
+          <small>The same symbol as on Look up.</small>
+        </label>
+        <label>
+          <span>Expiration</span>
+          <select id="c-expiry" disabled>
+            <option>Look up a chain first</option>
+          </select>
+          <small>The day the option expires. Longer dates usually cost more.</small>
+        </label>
+        <label>
+          <span>Interest rate (%)</span>
+          <input id="c-rate" type="number" step="0.1" value="4">
+          <small>A stand-in for a Treasury yield. 4 means 4%.</small>
+        </label>
+        <label>
+          <span>Dividend yield (%)</span>
+          <input id="c-div" type="number" step="0.1" min="0" value="0">
+          <small>Annual dividend as a percent of the price. Use 0 if it pays none.</small>
+        </label>
+        <button type="submit" class="primary" id="chain-btn">Load chain</button>
+      </form>
+      <div id="chain-status" class="status" role="status"></div>
+      <div id="chain-summary" class="card" hidden></div>
+      <div class="table-wrap" id="chain-wrap" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Call bid</th>
+              <th>Call ask</th>
+              <th>Call model</th>
+              <th>Call IV</th>
+              <th>Call delta</th>
+              <th>Strike</th>
+              <th>Put delta</th>
+              <th>Put IV</th>
+              <th>Put model</th>
+              <th>Put bid</th>
+              <th>Put ask</th>
+            </tr>
+          </thead>
+          <tbody id="chain-body"></tbody>
+        </table>
+      </div>
+      <p class="fine" id="chain-help" hidden>IV is implied volatility: the volatility that makes the model match the market price. Model and delta use one volatility for the whole chain, shown above, so you can compare that flat assumption with the market. Bid is a buyer’s offer. Ask is a seller’s price.</p>
+    </section>
+
+    <section id="price" class="panel" hidden>
+      <h2>Price one option</h2>
+      <p class="intro">These boxes start filled in, so you can calculate before you look anything up. Change any number and calculate again.</p>
+      <form id="price-form" class="fields">
+        <label>
+          <span>Spot price</span>
+          <input id="p-spot" type="number" min="0" step="0.01" value="100">
+          <small>The stock price today.</small>
+        </label>
+        <label>
+          <span>Strike</span>
+          <input id="p-strike" type="number" min="0" step="0.5" value="100">
+          <small>The stock price the option uses at expiration.</small>
+        </label>
+        <label>
+          <span>Days to expiration</span>
+          <input id="p-days" type="number" min="0" step="1" value="30">
+          <small>Calendar days until expiration. A European option pays off on that day.</small>
+        </label>
+        <label>
+          <span>Interest rate (%)</span>
+          <input id="p-rate" type="number" step="0.1" value="4">
+          <small>Risk-free rate. 4 means 4% a year.</small>
+        </label>
+        <label>
+          <span>Dividend yield (%)</span>
+          <input id="p-div" type="number" min="0" step="0.1" value="0">
+          <small>Cash dividends lower call prices and raise put prices in this model.</small>
+        </label>
+        <label>
+          <span>Volatility (%)</span>
+          <input id="p-vol" type="number" min="0" step="0.1" value="20">
+          <small>How much the stock might move in a year. 20 means 20%.</small>
+        </label>
+        <label>
+          <span>Call or put</span>
+          <select id="p-kind">
+            <option value="call">Call</option>
+            <option value="put">Put</option>
+          </select>
+          <small>A call gains when the stock rises. A put gains when it falls.</small>
+        </label>
+        <label>
+          <span>Quantity</span>
+          <input id="p-qty" type="number" step="1" value="1">
+          <small>For the diagram. 1 buys one option per share. −1 sells it.</small>
+        </label>
+        <label>
+          <span>Market price (optional)</span>
+          <input id="p-market" type="number" min="0" step="0.01" placeholder="Leave blank">
+          <small>If you have a premium, we solve the volatility that matches it.</small>
+        </label>
+        <div class="actions">
+          <button type="submit" class="primary" id="price-btn">Calculate</button>
+          <button type="button" class="ghost" id="textbook-btn">Load textbook example</button>
+        </div>
+      </form>
+      <p class="fine">The textbook example is a famous case: stock 42, strike 40, 182.5 days, 10% rate, 20% volatility. The call is about $4.76 and the put about $0.81.</p>
+      <div id="price-status" class="status" role="status"></div>
+      <div id="price-out" hidden>
+        <p id="price-plain" class="plain"></p>
+        <p id="price-iv" class="plain" hidden></p>
+        <div id="price-stats" class="stats"></div>
+        <h3>Payoff at expiration</h3>
+        <p class="fine">The line is profit or loss per share after the premium, if you hold to expiration. The dashed line is today's stock price.</p>
+        <svg id="price-chart" viewBox="0 0 640 280" role="img" aria-label="Payoff diagram"></svg>
+        <p id="payoff-plain" class="plain"></p>
+      </div>
+    </section>
+
+    <section id="strategy" class="panel" hidden>
+      <h2>Strategy builder</h2>
+      <p class="intro">Combine a few options that expire on the same day. Premiums stay blank to use the model, or you can type your own.</p>
+      <label class="preset">
+        <span>Start from a common picture</span>
+        <select id="s-preset">
+          <option value="long-call">Long call</option>
+          <option value="long-put">Long put</option>
+          <option value="bull-call">Bull call spread</option>
+          <option value="bear-put">Bear put spread</option>
+          <option value="straddle">Long straddle</option>
+          <option value="covered-call">Covered call</option>
+        </select>
+        <small id="preset-help">You buy a call. You profit at expiration if the stock rises above the strike plus what you paid. The most you can lose is that premium.</small>
+      </label>
+      <form id="strategy-form">
+        <div class="fields">
+          <label>
+            <span>Spot price</span>
+            <input id="s-spot" type="number" min="0" step="0.01" value="100">
+            <small>Today's stock price, used to price blank premiums.</small>
+          </label>
+          <label>
+            <span>Days to expiration</span>
+            <input id="s-days" type="number" min="0" step="1" value="30">
+            <small>Every option in this picture expires together.</small>
+          </label>
+          <label>
+            <span>Interest rate (%)</span>
+            <input id="s-rate" type="number" step="0.1" value="4">
+            <small>Same 4% stand-in as the pricer, unless you change it.</small>
+          </label>
+          <label>
+            <span>Dividend yield (%)</span>
+            <input id="s-div" type="number" min="0" step="0.1" value="0">
+            <small>Use 0 when you do not have a dividend yield.</small>
+          </label>
+          <label>
+            <span>Volatility (%)</span>
+            <input id="s-vol" type="number" min="0" step="0.1" value="20">
+            <small>One volatility for every blank premium, so the picture stays easy to read.</small>
+          </label>
+          <label>
+            <span>Shares</span>
+            <input id="s-shares" type="number" step="1" value="0">
+            <small>Optional stock. 1 means you own one share. −1 means you are short one share.</small>
+          </label>
+          <label>
+            <span>Share entry price</span>
+            <input id="s-entry" type="number" min="0" step="0.01" value="100">
+            <small>What you paid (or sold) the shares for. Ignored when shares are 0.</small>
+          </label>
+        </div>
+        <div id="legs" class="legs"></div>
+        <div class="actions">
+          <button type="button" class="ghost" id="add-leg">Add an option</button>
+          <button type="submit" class="primary" id="strategy-btn">Draw payoff</button>
+        </div>
+      </form>
+      <div id="strategy-status" class="status" role="status"></div>
+      <div id="strategy-out" hidden>
+        <p id="strategy-plain" class="plain"></p>
+        <div id="strategy-stats" class="stats"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Side</th><th>Type</th><th>Strike</th><th>Premium</th><th>Delta</th></tr>
+            </thead>
+            <tbody id="strategy-legs"></tbody>
+          </table>
+        </div>
+        <svg id="strategy-chart" viewBox="0 0 640 280" role="img" aria-label="Strategy payoff diagram"></svg>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>European Black-Scholes-Merton. Quotes and chains come from Yahoo Finance through yfinance and can be missing or delayed. Type your own inputs whenever the feed is empty. Educational tool, not a recommendation to buy or sell.</p>
+  </footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
