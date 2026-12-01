@@ -1,42 +1,72 @@
 # Eurodesk
 
-A small European options desk for learning. Look up a US ticker, scan an option chain, price a call or put with Black-Scholes, and draw the expiration payoff of a simple strategy.
+Eurodesk is a small learning desk for European options. You look up a US ticker, read an option chain, price a call or put with Black-Scholes, and draw the expiration payoff of a simple strategy.
 
-It follows the shape of a research terminal (Python, a local web page, Yahoo Finance) and leaves out portfolios, alerts, and multi-model plumbing.
+It is a teaching tool, not a recommendation to trade. A longer tour of every box and number is in [docs/Eurodesk-Beginner-Guide.pdf](docs/Eurodesk-Beginner-Guide.pdf) (source: [docs/beginner-guide.html](docs/beginner-guide.html)).
 
-## Run
+## Requirements
 
-Python 3.10 or newer.
+- Python 3.10 or newer
+- A network connection if you want live quotes. The pricer still runs without one.
+
+## Setup and launch
+
+Clone this repository and start the desk from its folder.
+
+**macOS and Linux**
 
 ```bash
+git clone <your-repo-url>
+cd eurodesk
+chmod +x start.sh    # only if your clone did not keep the executable bit
 ./start.sh
 ```
 
 Then open http://127.0.0.1:8741
 
-The script creates a `.venv`, installs the app, and starts the desk. To pick another port:
+`start.sh` creates a `.venv`, installs the app, and starts it. Leave that terminal open. Stop the desk with Ctrl+C.
+
+Another port:
 
 ```bash
 EURODESK_PORT=8790 ./start.sh
 ```
 
+**Windows**
+
+`start.sh` needs Git Bash or WSL. In PowerShell, from the cloned folder:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python -m pip install -e ".[dev]"
+.\.venv\Scripts\eurodesk
+```
+
+Then open http://127.0.0.1:8741. To change the port, set `EURODESK_PORT` before the last command.
+
 ## Tests
+
+The tests check the pricing math offline. They do not call Yahoo.
+
+macOS and Linux, after `./start.sh` has created the virtual environment:
 
 ```bash
 .venv/bin/pytest
 ```
 
-The tests check Black-Scholes against a textbook call and put (about $4.76 and $0.81), put-call parity, implied volatility, the Greeks, and a bull call spread payoff. They do not use the network.
+Windows:
 
-## What you can do
+```powershell
+.\.venv\Scripts\pytest
+```
 
-- **Look up.** Spot price and about one month of realized volatility from Yahoo Finance (`yfinance`). If the feed fails, the message says so and the pricer still works.
-- **Option chain.** Bid, ask, implied volatility, and a European model price for strikes near the stock. Pick another expiration from the list.
-- **Price & payoff.** Spot, strike, days, interest rate, dividend yield, and volatility, with short notes under each box. Defaults are filled in (stock at $100, 30 days, 20% volatility). Greeks are delta, gamma, vega, theta, and rho. An optional market price solves implied volatility. **Load textbook example** drops in the classic $4.76 call.
-- **Strategy.** Long call, long put, bull call spread, bear put spread, long straddle, or covered call. Add up to four option legs. Blank premiums use the model.
+They cover a textbook call and put (about $4.76 and $0.81), put-call parity, implied volatility, the Greeks, and a bull call spread payoff.
 
-Listed US equity options can usually be exercised early. This desk prices the European formula only, which cannot exercise early. That difference matters most for deep in-the-money puts and for calls on stocks with large dividends.
+## Features
 
-Quotes can be missing or delayed. Type your own spot, premium, and volatility whenever a cell is blank.
+- **Look up.** Spot price and about one month of realized volatility from Yahoo Finance through yfinance. If the feed fails, type the numbers yourself.
+- **Option chain.** Bid, ask, implied volatility, and a European model price near the stock. Choose another expiration from the list.
+- **Price & payoff.** Black-Scholes price, delta, gamma, vega, theta, and rho, plus a chart of profit at expiration. An optional market price solves implied volatility. **Load textbook example** fills the $4.76 call.
+- **Strategy.** Long call, long put, bull call spread, bear put spread, long straddle, or covered call. Up to four option legs. A blank premium uses the model.
 
-This is a teaching tool, not a recommendation to trade.
+Listed US equity options can usually be exercised early. Eurodesk prices the European formula only, which pays off at expiration.

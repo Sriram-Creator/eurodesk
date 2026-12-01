@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Eurodesk beginner guide</title>
+  <style>
+    @page { size: letter; margin: 0.65in 0.72in 0.7in; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: #1d1914;
+      font: 11pt/1.45 "Palatino Linotype", Palatino, Georgia, serif;
+    }
+    h1 { font-size: 22pt; line-height: 1.15; margin: 0 0 8px; }
+    h2 { font-size: 15pt; margin: 18px 0 6px; page-break-after: avoid; }
+    h3 { font-size: 12.5pt; margin: 12px 0 4px; page-break-after: avoid; }
+    p, li { margin: 0 0 6px; }
+    ul, ol { margin: 0 0 8px; padding-left: 1.2em; }
+    .lede { font-size: 12pt; }
+    .note {
+      border-left: 3px solid #0f6e56;
+      padding: 4px 0 4px 10px;
+      margin: 8px 0 10px;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 10pt; page-break-inside: avoid; }
+    th, td { text-align: left; vertical-align: top; border-bottom: 1px solid #d9cdb8; padding: 4px 6px 4px 0; }
+    th { font-size: 9.5pt; }
+    figure { margin: 8px 0 12px; page-break-inside: avoid; }
+    figcaption { font-size: 9.5pt; color: #5e574c; margin-top: 3px; }
+    img { width: 100%; max-height: 3.15in; object-fit: contain; object-position: top center; border: 1px solid #d9cdb8; }
+    code { font-family: "Courier New", monospace; font-size: 0.92em; }
+    .kicker { letter-spacing: 0.12em; text-transform: uppercase; font: 8.5pt/1 sans-serif; color: #0f6e56; margin: 0 0 4px; }
+  </style>
+</head>
+<body>
+  <p class="kicker">Eurodesk</p>
+  <h1>Beginner guide</h1>
+  <p class="lede">Eurodesk is a small desk for learning European options. You look up a stock, read the listed option chain, price one call or put, and draw what a small strategy is worth at expiration.</p>
+  <p>This guide names every tab, box, and number on the page and says what it means. Prices in Eurodesk are per share. A real listed contract is usually for 100 shares, so multiply by 100 if you want the contract total. Nothing here is advice to buy or sell.</p>
+
+  <h2>1. The page</h2>
+  <p>Four tabs sit under the title: <strong>Look up</strong>, <strong>Option chain</strong>, <strong>Price &amp; payoff</strong>, and <strong>Strategy</strong>. The black pill at the top right is the latest spot you have loaded, or “Example ready: stock at $100” before a lookup. The footer repeats two limits: quotes can be missing, and the model is European Black-Scholes-Merton.</p>
+  <p>The pricer already has numbers in it, so you can calculate before any lookup. Live data is optional.</p>
+
+  <h2>2. Look up</h2>
+  <p>This tab asks Yahoo Finance, through the yfinance library, for a US stock or ETF.</p>
+  <table>
+    <tr><th>Item</th><th>What it means</th></tr>
+    <tr><td>Ticker</td><td>The symbol, such as AAPL, MSFT, or SPY. The box starts as AAPL.</td></tr>
+    <tr><td>Look up</td><td>Fetches the price. While it works, the status line says “Looking up…”.</td></tr>
+    <tr><td>AAPL at $354.00</td><td>The spot: the last close in the downloaded history. Spot is the stock price the model uses as “today”.</td></tr>
+    <tr><td>Change from the prior close</td><td>Today’s spot minus the previous close, in dollars and in percent. A minus sign means the stock fell.</td></tr>
+    <tr><td>Realized volatility</td><td>How much the stock actually moved over about the last month of trading days, as a yearly percent. 28% means a typical year of that kind of movement is about 28% of the price. It is history, not a forecast.</td></tr>
+    <tr><td>Dividend note</td><td>The feed does not supply a dividend yield. Leave dividend yield at 0% unless you know the stock pays one.</td></tr>
+    <tr><td>Source and last bar</td><td>Where the price came from, and the date of the last daily bar.</td></tr>
+    <tr><td>Use these numbers</td><td>Copies the spot into Price &amp; payoff and Strategy, sets the strike near that spot, sets 30 days, copies realized volatility, and sets the interest rate back to 4% and the dividend yield to 0%.</td></tr>
+    <tr><td>Open the chain</td><td>Switches to Option chain and loads that ticker.</td></tr>
+  </table>
+  <p>If the symbol is wrong or Yahoo does not answer, the status line says so. Price &amp; payoff still works with numbers you type.</p>
+  <figure>
+    <img src="images/lookup.png" alt="Look up tab showing AAPL at 354 dollars and 28 percent realized volatility.">
+    <figcaption>Look up for AAPL. The spot, the daily change, and about one month of realized volatility.</figcaption>
+  </figure>
+
+  <h2>3. Words used on every tab</h2>
+  <table>
+    <tr><th>Word</th><th>Plain meaning</th></tr>
+    <tr><td>Spot</td><td>The stock price today. In the default example it is $100. In the textbook example it is $42.</td></tr>
+    <tr><td>Strike</td><td>The stock price written into the option. A call with strike $40 pays off at expiration only for the part of the stock price above $40.</td></tr>
+    <tr><td>Expiration / days</td><td>The calendar day the option ends, or how many calendar days are left. A European option pays off on that day. It cannot be used earlier.</td></tr>
+    <tr><td>Interest rate (%)</td><td>A stand-in for a safe yearly yield, such as a Treasury bill. Type 4 for 4%, not 0.04. The desk starts at 4%. Money received later is worth a bit less, so the rate changes the option price a little.</td></tr>
+    <tr><td>Dividend yield (%)</td><td>Cash dividends the stock is expected to pay in a year, as a percent of the price. 0.5 means 0.5%. Dividends make calls cheaper and puts richer in this model, because the stock is expected to drop by the dividend. Use 0 when you do not know.</td></tr>
+    <tr><td>Volatility (%)</td><td>How widely the stock might move over a year. 20 means 20%. A higher number makes both calls and puts more expensive, because a big move is more likely. This is an input you choose, unless you solve it from a market price.</td></tr>
+    <tr><td>Call</td><td>The right to the upside. At expiration a call is worth the stock price minus the strike, or zero if the stock is below the strike.</td></tr>
+    <tr><td>Put</td><td>The right to the downside. At expiration a put is worth the strike minus the stock price, or zero if the stock is above the strike.</td></tr>
+    <tr><td>Quantity</td><td>How many options per share. 1 means you buy. −1 means you sell. This is not “one contract of 100.”</td></tr>
+    <tr><td>Premium</td><td>The price of the option per share. You pay it when you buy. You receive it when you sell.</td></tr>
+  </table>
+
+  <h2>4. Option chain</h2>
+  <p>A chain is the menu of listed calls and puts. Each row is one strike. Calls are on the left, puts on the right. The highlighted row is the strike closest to the spot.</p>
+  <table>
+    <tr><th>Control or line</th><th>What it means</th></tr>
+    <tr><td>Ticker</td><td>Same symbol as Look up.</td></tr>
+    <tr><td>Expiration</td><td>Which listed date to show. The desk first picks a date at least a week out when it can. Longer dates usually cost more.</td></tr>
+    <tr><td>Interest rate and dividend yield</td><td>Used only for the model column and the model delta, not for the live bid and ask.</td></tr>
+    <tr><td>Load chain</td><td>Downloads that expiration. Changing the date reloads it.</td></tr>
+    <tr><td>Summary</td><td>Spot, the date, calendar days left, the volatility used for the model, and a rough one-standard-deviation move by expiration. That move is spot × volatility × square root of the year-fraction. It is a yardstick, not a forecast.</td></tr>
+    <tr><td>“Showing 17 of 33 strikes”</td><td>The table keeps strikes near the stock so the page stays readable.</td></tr>
+  </table>
+  <table>
+    <tr><th>Column</th><th>What it means</th></tr>
+    <tr><td>Price call / Price put</td><td>Opens Price &amp; payoff for that strike and copies the chain’s spot, days left, rate, dividend yield, and model volatility, so the pricer matches the model column.</td></tr>
+    <tr><td>Bid</td><td>The highest price a buyer is currently offering, per share.</td></tr>
+    <tr><td>Ask</td><td>The lowest price a seller is currently asking. You generally buy near the ask and sell near the bid. The gap between them is the spread.</td></tr>
+    <tr><td>IV</td><td>Implied volatility: the volatility percent that makes the European model match the market price. Eurodesk uses Yahoo’s figure when it is present. If it is missing, Eurodesk solves it from the mid of bid and ask, or from the last trade if the quotes are blank. A dash means there was no usable price.</td></tr>
+    <tr><td>Model</td><td>The European Black-Scholes price using one volatility for the whole chain: the middle of the near-the-money implied volatilities. If those are missing, it uses realized volatility, and if that is missing too, 30%. Compare this column with bid and ask to see where the flat assumption is richer or cheaper than the market.</td></tr>
+    <tr><td>Delta</td><td>How much that model price changes when the stock moves by $1. Call deltas are positive. Put deltas are negative. Near 0.50 the option is about at the money.</td></tr>
+    <tr><td>Strike</td><td>The strike for that row, in the middle of the table.</td></tr>
+  </table>
+  <p>A dash is a missing quote, which is common when the market is closed. The status line says so when most quotes are blank. If Yahoo has no chain, the message tells you to price a contract by hand.</p>
+  <figure>
+    <img src="images/chain.png" alt="Option chain for AAPL with calls on the left and puts on the right.">
+    <figcaption>An AAPL chain. The pale row is the strike nearest $354. Model volatility for every model cell is 30.3%.</figcaption>
+  </figure>
+
+  <h2>5. Price &amp; payoff</h2>
+  <p>This tab prices one European option and draws the profit if you hold it to expiration. The boxes start at spot $100, strike $100, 30 days, 4% interest, 0% dividend, 20% volatility, a call, and quantity 1.</p>
+  <table>
+    <tr><th>Input</th><th>What you are setting</th></tr>
+    <tr><td>Spot, strike, days, rate, dividend, volatility, call or put</td><td>The contract. See section 3. Days can be a fraction. 182.5 days is half a year.</td></tr>
+    <tr><td>Quantity</td><td>Used for the chart only. 1 buys, −1 sells. The Greek cards are for one long option.</td></tr>
+    <tr><td>Market price (optional)</td><td>A premium you saw in the market. Leave it blank to skip. If you fill it, Eurodesk solves the implied volatility.</td></tr>
+    <tr><td>Calculate</td><td>Recomputes the price, the Greeks, and the chart.</td></tr>
+    <tr><td>Load textbook example</td><td>Fills a published case: stock 42, strike 40, 182.5 days, 10% rate, 0% dividend, 20% volatility, a call. The call should be about $4.76. Switch to Put and calculate again for the matching put, about $0.81.</td></tr>
+  </table>
+  <table>
+    <tr><th>Output</th><th>What it means</th></tr>
+    <tr><td>The sentence</td><td>The model price in words, the breakeven, and how much of the price is time value.</td></tr>
+    <tr><td>Model price</td><td>What the European formula says the option is worth today, per share, before any bid-ask spread.</td></tr>
+    <tr><td>Exercise value</td><td>What the option would be worth if it expired this instant. For the textbook call that is $42 − $40 = $2. A put below the strike has exercise value too. Out of the money, it is $0.</td></tr>
+    <tr><td>Time value</td><td>Model price minus exercise value. The textbook call’s $4.76 is $2 of exercise value and about $2.76 of time value: payment for the chance of a further move. If this number is negative, the model price is below exercise value. That can happen for a European option when the dividend yield is high, because you cannot exercise early.</td></tr>
+    <tr><td>Breakeven</td><td>The stock price at expiration where one long option has zero profit after the premium. Textbook call: $40 + $4.76 = $44.76. A long put breaks even at strike minus premium.</td></tr>
+    <tr><td>The chart</td><td>Profit or loss per share at expiration, after the premium. See section 7.</td></tr>
+    <tr><td>The sentence under the chart</td><td>What you pay or receive to open, the best case, the worst case, the breakeven, and a plain reading of delta.</td></tr>
+  </table>
+
+  <h3>The Greeks, on the textbook call</h3>
+  <p>Stock $42, strike $40, half a year, 10% interest, no dividend, 20% volatility. Model price about $4.76.</p>
+  <table>
+    <tr><th>Greek</th><th>On that call</th><th>How to read it</th></tr>
+    <tr><td>Delta</td><td>0.78</td><td>If the stock rises by $1, to $43, and nothing else changes, the call price rises by about $0.78. A put delta is negative: the same $1 rise makes a put cheaper. Delta near 1 is a deep in-the-money call. Delta near 0 is a far out-of-the-money call.</td></tr>
+    <tr><td>Gamma</td><td>0.05</td><td>Delta itself changes by about 0.05 when the stock moves $1. After that $1 rise, delta is about 0.83, not still 0.78. Gamma is largest near the strike and near expiration.</td></tr>
+    <tr><td>Vega</td><td>0.09</td><td>If volatility goes from 20% to 21% (one point), the call price rises by about $0.09. Vega is per 1 volatility point, not per 1% of the premium. Puts have positive vega too: more uncertainty raises both prices.</td></tr>
+    <tr><td>Theta</td><td>−0.013</td><td>After one calendar day, with the stock unchanged, the call is about 1.3 cents cheaper. Time passing usually hurts a long option. A short option has the opposite sign: time decay is collected by the seller.</td></tr>
+    <tr><td>Rho</td><td>0.14</td><td>If the interest rate goes from 10% to 11% (one point), the call price rises by about $0.14. A put’s rho is negative: a higher rate makes the put a bit cheaper. Rho is usually the quiet Greek for short-dated options.</td></tr>
+  </table>
+  <p>These are model sensitivities with the other inputs held still. A real day moves the stock, volatility, and the clock together.</p>
+  <figure>
+    <img src="images/textbook.png" alt="Textbook call priced at 4.76 dollars with Greeks and a payoff chart.">
+    <figcaption>Load textbook example. The call is $4.76, delta is 0.78, and the chart breaks even at $44.76.</figcaption>
+  </figure>
+
+  <h2>6. Implied volatility</h2>
+  <p>The pricing formula takes a volatility and returns a price. Implied volatility runs that backwards: you hand it a market premium and it hunts for the volatility that reproduces that premium.</p>
+  <p>Type the premium in <strong>Market price</strong> and click Calculate. For the textbook inputs, a market price of 4.76 should come back near 20%, because that is the volatility that produced $4.76. The note under the sentence compares the volatility you typed with the one the market price implies.</p>
+  <p>The solver is Newton’s method with a safety net. If a step would leave the sensible range, Eurodesk bisects instead, so it still settles when a fair volatility exists. It gives up, and says so, when the premium is too low or too high for any volatility. A call cannot be worth more than the stock (after dividends), and it cannot be worth less than the forward value of exercising at expiration. Those bounds are European bounds. A price outside them has no implied volatility in this model.</p>
+  <p>On the chain, IV is the same idea applied to each quote. Two strikes can imply two different volatilities. That is the volatility smile. The model column ignores the smile on purpose and uses one number, so you can see the difference.</p>
+
+  <h2>7. How to read a payoff chart</h2>
+  <p>The horizontal axis is the stock price at expiration. The vertical axis is profit or loss per share after premiums. The zero line is a flat finish: you get your money back and no more. Green shading is a profit. Red shading is a loss. The dashed vertical line is today’s spot, not a prediction.</p>
+  <p>The chart is the expiration payoff, not the value tomorrow. Between now and expiration the option still has time value, so a mark-to-market profit can differ from this picture. Read the sentence under the chart for the best case, the worst case, and the breakeven prices. “Unlimited if the stock rises far enough” means the line keeps climbing off the right edge. “A loss of $3.00 per share” means the worst finish on this picture is a $3 loss.</p>
+
+  <h2>8. The six strategies</h2>
+  <p>Open <strong>Strategy</strong>, pick a picture, and click <strong>Draw payoff</strong>. Every option in the picture expires on the same day and, when the premium box is blank, uses the same volatility. You can type a premium instead. <strong>Add an option</strong> allows up to four legs. <strong>Remove</strong> drops one. Shares are optional stock: 1 means you own one share at the entry price, −1 means you are short one share.</p>
+  <p>The result repeats the chart, plus a table of each leg with the premium that was used and that leg’s delta. Option debit is what the options cost to open. A negative debit means you were paid a credit. Positive quantity is a buy. Negative quantity is a sell.</p>
+  <table>
+    <tr><th>Strategy</th><th>What you hold</th><th>How the chart looks</th></tr>
+    <tr><td>Long call</td><td>Buy one call.</td><td>Flat loss on the left, equal to the premium. The line turns up at the strike and keeps rising. You need the stock above strike plus premium. The most you can lose is the premium.</td></tr>
+    <tr><td>Long put</td><td>Buy one put.</td><td>The mirror image. The line rises as the stock falls, and the loss is capped at the premium on the right. You need the stock below strike minus premium.</td></tr>
+    <tr><td>Bull call spread</td><td>Buy a call and sell a higher-strike call.</td><td>Same rise as a long call, then the line goes flat once the stock passes the higher strike. The sold call cuts the cost and caps the gain. Worst case is the net debit. Best case is the distance between the strikes minus that debit.</td></tr>
+    <tr><td>Bear put spread</td><td>Buy a put and sell a lower-strike put.</td><td>Profit grows as the stock falls, then flattens below the lower strike. The sold put cuts the cost and caps the gain.</td></tr>
+    <tr><td>Long straddle</td><td>Buy a call and a put at the same strike.</td><td>A V. Both wings rise. The bottom of the V is a loss of both premiums, around the strike. You need a large move either way before you profit. There are two breakevens.</td></tr>
+    <tr><td>Covered call</td><td>Own one share and sell a call above the spot.</td><td>The share rises one-for-one until the strike. Above the strike the short call flattens the line: further gains are given away. The premium you received softens a small drop, which is why the loss line starts a bit below zero rather than at the full share loss. The upside is capped.</td></tr>
+  </table>
+  <figure>
+    <img src="images/strategy.png" alt="Bull call spread on AAPL with a payoff that rises and then flattens.">
+    <figcaption>A bull call spread: buy the 355 call, sell the 390 call. The gain flattens on the right. Best case about $25 per share, worst case the $9.62 debit.</figcaption>
+  </figure>
+
+  <h2>9. Where the numbers come from</h2>
+  <p>Live spots, history, and option chains come from Yahoo Finance through yfinance. They can be delayed, blank, or unavailable. Eurodesk does not use a paid data feed.</p>
+  <p>When a lookup fails, the status line tells you, and the header pill says the live quote is unavailable. Type a spot on Price &amp; payoff and continue. When a chain cell is a dash, that quote was missing. You can still click Price call and edit the boxes, or ignore the chain and type a strike and a premium yourself. Realized volatility is only a suggestion for the volatility box. Any percent you type replaces it.</p>
+
+  <h2>10. European and American exercise</h2>
+  <p>A European option can be exercised only at expiration. An American option can be exercised on any day up to expiration. Stock options listed in the United States are usually American. Index options are often European.</p>
+  <p>Eurodesk always uses the European formula. That is the standard teaching model, and it is what the Greeks and the implied-volatility solver are built on. The chain’s bid and ask are market prices for the listed contract, which may include a little extra value for the right to exercise early. The model column does not include that right.</p>
+  <p>The gap matters most in two places. A deep in-the-money put can be worth more alive as an American option, because exercising it releases cash you can earn interest on. A call on a stock that pays a large dividend can be worth exercising just before the dividend, which a European call cannot do. For a short-dated at-the-money option on a stock with a small dividend, the two prices are often close. When they are not, trust the market quote for what the listed contract costs, and trust the model for the lesson.</p>
+
+  <h2>11. A short walkthrough</h2>
+  <ol>
+    <li>Start the desk and open http://127.0.0.1:8741. Price &amp; payoff has already priced the $100 example, so the page is alive even if Yahoo is not.</li>
+    <li>Open <strong>Price &amp; payoff</strong> and click <strong>Load textbook example</strong>. Leave Market price blank.</li>
+    <li>Read the sentence. It should say a 182.5-day call struck at $40.00 is worth about $4.76. Delta about 0.78 means a $1 rally adds about 78 cents. Breakeven is about $44.76. The chart is flat, then climbs through the dashed line at today’s $42.</li>
+    <li>Change Call or put to <strong>Put</strong> and click <strong>Calculate</strong>. The put should be about $0.81. Put-call parity is the reason those two prices fit together: call minus put equals the stock minus the strike discounted at the interest rate. You do not need to compute it. The tests in the repository do.</li>
+    <li>Put 4.76 in Market price, set the type back to Call, and calculate. The note should say the market price implies about 20%, the same volatility you typed.</li>
+    <li>Optional live step. Open <strong>Look up</strong>, look up AAPL, and click <strong>Use these numbers</strong>. The pricer switches to that spot, a nearby strike, 30 days, and the realized volatility. Then open <strong>Option chain</strong>, load it, and click <strong>Price call</strong> on the highlighted strike. Days and volatility should match the chain summary, and the model price should match that row’s Call model cell within a penny.</li>
+    <li>Open <strong>Strategy</strong>, choose <strong>Bull call spread</strong>, and click <strong>Draw payoff</strong>. The right side of the chart should flatten. The worst case should be the net debit, not an unlimited loss.</li>
+  </ol>
+  <p class="note">If a live step fails, stop at step 5. You have already used every pricing output. The textbook case does not need the network.</p>
+  <p>To stop the desk, return to the terminal and press Ctrl+C.</p>
+</body>
+</html>
