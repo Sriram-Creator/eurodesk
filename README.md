@@ -66,6 +66,7 @@ They cover a textbook call and put (about $4.76 and $0.81), put-call parity, imp
 
 - **Look up.** Spot price and about one month of realized volatility from Yahoo Finance through yfinance. If the feed fails, type the numbers yourself.
 - **Option chain.** Bid, ask, implied volatility, and a European model price near the stock. Choose another expiration from the list.
+- **Volatility map.** A grid of implied volatility by strike and expiration for calls or puts. Empty quotes stay blank.
 - **Price & payoff.** Black-Scholes price, delta, gamma, vega, theta, and rho, plus a chart of profit at expiration. An optional market price solves implied volatility. **Load textbook example** fills the $4.76 call.
 - **Strategy.** Long call, long put, bull call spread, bear put spread, long straddle, or covered call. Up to four option legs. A blank premium uses the model.
 

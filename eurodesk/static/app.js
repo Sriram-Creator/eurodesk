@@ -354,6 +354,7 @@ function useQuote(data) {
   $("p-market").value = "";
   $("c-symbol").value = data.symbol;
   $("q-symbol").value = data.symbol;
+  $("v-symbol").value = data.symbol;
   applyPreset();
   setStatus("lookup-status", "ok", "Copied " + data.symbol + " into Price & payoff: spot, a near strike, 30 days, and the realized volatility.");
   calculatePrice();
@@ -520,8 +521,71 @@ async function drawStrategy(event) {
   }
 }
 
-document.querySelectorAll(".tab").forEach((tab) => {
+let volKind = "call";
+
+function ivShade(value, low, high) {
+  if (value == null || Number.isNaN(Number(value))) return "";
+  const span = high - low;
+  const t = span <= 1e-9 ? 0.5 : (value - low) / span;
+  const r = Math.round(216 + (194 - 216) * t);
+  const g = Math.round(239 + (65 - 239) * t);
+  const b = Math.round(228 + (12 - 228) * t);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function renderVol(data) {
+  const values = data.grid.flat().filter((value) => value != null);
+  const low = values.length ? Math.min(...values) : 0;
+  const high = values.length ? Math.max(...values) : 0;
+  const head = `<tr><th class="strike">Strike</th>${data.expiries.map((expiry) => `<th>${expiry.slice(5)}</th>`).join("")}</tr>`;
+  const body = data.strikes.map((strike, row) => {
+    const cells = data.grid[row].map((value) => {
+      if (value == null) return `<td class="blank">·</td>`;
+      const ink = value > low + (high - low) * 0.72 ? "#fff8f5" : "#1d1914";
+      return `<td style="background:${ivShade(value, low, high)};color:${ink}">${(value * 100).toFixed(1)}</td>`;
+    }).join("");
+    return `<tr><td class="strike">${money(strike)}</td>${cells}</tr>`;
+  }).join("");
+  $("vol-table").innerHTML = head + body;
+  $("vol-wrap").hidden = data.strikes.length === 0;
+  $("vol-legend").hidden = false;
+}
+
+async function loadVol(event) {
+  if (event) event.preventDefault();
+  const symbol = $("v-symbol").value.trim();
+  setStatus("vol-status", "", "Loading the volatility map for " + symbol + "…");
+  $("vol-wrap").hidden = true;
+  try {
+    const data = await getJSON("/api/iv?symbol=" + encodeURIComponent(symbol) + "&kind=" + volKind);
+    if (!data.ok) {
+      setStatus("vol-status", "error", data.error || "No volatility map.");
+      return;
+    }
+    renderVol(data);
+    $("chip").textContent = `${data.symbol} $${money(data.spot)}`;
+    const label = volKind === "call" ? "call" : "put";
+    setStatus("vol-status", "ok", data.strikes.length
+      ? `${data.symbol} ${label} implied volatility, in percent, for strikes near $${money(data.spot)}.`
+      : "The chain came back without strikes near the spot.");
+  } catch (err) {
+    setStatus("vol-status", "error", "The volatility map could not be loaded.");
+  }
+}
+
+document.querySelectorAll("nav .tab").forEach((tab) => {
   tab.addEventListener("click", () => switchTab(tab.dataset.tab));
+});
+
+$("vol-form").addEventListener("submit", loadVol);
+document.querySelectorAll(".vol-switch .tab").forEach((button) => {
+  button.addEventListener("click", () => {
+    volKind = button.dataset.kind;
+    document.querySelectorAll(".vol-switch .tab").forEach((item) => {
+      item.classList.toggle("is-on", item === button);
+    });
+    if ($("v-symbol").value.trim()) loadVol();
+  });
 });
 
 $("lookup-form").addEventListener("submit", lookup);

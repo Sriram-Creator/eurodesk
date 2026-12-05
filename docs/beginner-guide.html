@@ -104,6 +104,10 @@
     <figcaption>An AAPL chain. The pale row is the strike nearest $354. Model volatility for every model cell is 30.3%.</figcaption>
   </figure>
 
+  <h2>Implied volatility map</h2>
+  <p>The <strong>Volatility map</strong> tab is the same listed chain drawn as a grid. Rows are strikes near the stock. Columns are the first few expiration dates. The number in a cell is that contract’s implied volatility, in percent. Darker orange means a higher volatility. A blank cell had no usable quote from Yahoo. It is left empty on purpose, so a missing price is not shown as zero.</p>
+  <p>Switch between <strong>Calls</strong> and <strong>Puts</strong>. The two maps need not match: calls and puts at the same strike can imply different volatilities. The map uses the market’s implied volatility only. It does not fill gaps with the Black-Scholes model.</p>
+
   <h2>5. Price &amp; payoff</h2>
   <p>This tab prices one European option and draws the profit if you hold it to expiration. The boxes start at spot $100, strike $100, 30 days, 4% interest, 0% dividend, 20% volatility, a call, and quantity 1.</p>
   <table>

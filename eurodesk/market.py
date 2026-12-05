@@ -317,3 +317,96 @@ def get_chain(symbol: str, expiry: str | None, rate: float, div: float) -> dict:
 
     key = f"chain:{clean}:{expiry or ''}:{round(rate, 5)}:{round(div, 5)}"
     return _cached(key, build)
+
+
+def _usable_iv(value) -> float | None:
+    number = _num(value)
+    if number is None or number <= 0.01 or number >= 5:
+        return None
+    return round(number, 4)
+
+
+def shape_iv_surface(spot: float, chains: list[dict], strike_band: float = 0.12, max_strikes: int = 13) -> dict:
+    """Turn raw chain rows into a strike-by-expiry grid. Missing or empty quotes stay None."""
+    if spot <= 0:
+        raise ValueError("Spot has to be above zero.")
+    expiries: list[str] = []
+    by_expiry: dict[str, dict[float, float | None]] = {}
+    all_strikes: set[float] = set()
+    for chain in chains:
+        expiry = str(chain.get("expiry") or "")
+        if not expiry or expiry in by_expiry:
+            continue
+        cells: dict[float, float | None] = {}
+        for row in chain.get("rows") or []:
+            strike = _num(row.get("strike"))
+            if strike is None or strike <= 0:
+                continue
+            strike = round(float(strike), 4)
+            cells[strike] = _usable_iv(row.get("iv"))
+            all_strikes.add(strike)
+        expiries.append(expiry)
+        by_expiry[expiry] = cells
+    if not expiries or not all_strikes:
+        return {"strikes": [], "expiries": expiries, "grid": []}
+    near = [strike for strike in sorted(all_strikes) if abs(strike / spot - 1) <= strike_band]
+    if len(near) < 3:
+        near = sorted(sorted(all_strikes, key=lambda strike: abs(strike - spot))[:max_strikes])
+    elif len(near) > max_strikes:
+        keep = set(sorted(near, key=lambda strike: abs(strike - spot))[:max_strikes])
+        near = [strike for strike in near if strike in keep]
+    grid = [[by_expiry[expiry].get(strike) for expiry in expiries] for strike in near]
+    return {"strikes": near, "expiries": expiries, "grid": grid}
+
+
+def get_iv_surface(symbol: str, kind: str = "call") -> dict:
+    """Implied-volatility grid for a few expirations near the spot. Uses listed IVs only."""
+    clean = _clean_symbol(symbol)
+    if not clean:
+        return {"ok": False, "error": "Enter a ticker such as AAPL or SPY."}
+    side = str(kind or "call").strip().lower()
+    if side not in ("call", "put"):
+        return {"ok": False, "error": "Choose calls or puts."}
+    quote = get_quote(clean)
+    if not quote.get("ok"):
+        return quote
+
+    def build() -> dict:
+        try:
+            ticker = _ticker(clean)
+            expirations = [str(item) for item in (ticker.options or [])][:4]
+            if not expirations:
+                return {
+                    "ok": False,
+                    "symbol": clean,
+                    "spot": quote["spot"],
+                    "error": "Yahoo has no listed options for this ticker.",
+                }
+            chains = []
+            for expiry in expirations:
+                chain = ticker.option_chain(expiry)
+                frame = chain.calls if side == "call" else chain.puts
+                rows = []
+                if frame is not None and len(frame):
+                    for row in frame.to_dict(orient="records"):
+                        rows.append({"strike": row.get("strike"), "iv": row.get("impliedVolatility")})
+                chains.append({"expiry": expiry, "rows": rows})
+            shaped = shape_iv_surface(float(quote["spot"]), chains)
+            return {
+                "ok": True,
+                "symbol": clean,
+                "spot": quote["spot"],
+                "kind": side,
+                "source": "Yahoo Finance via yfinance",
+                **shaped,
+            }
+        except Exception:
+            log.exception("iv surface failed for %s", clean)
+            return {
+                "ok": False,
+                "symbol": clean,
+                "spot": quote.get("spot"),
+                "error": "The volatility map could not be loaded. The pricer still works with numbers you type.",
+            }
+
+    return _cached(f"iv:{clean}:{side}", build)

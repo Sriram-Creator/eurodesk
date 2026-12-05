@@ -19,6 +19,7 @@
   <nav class="tabs" aria-label="Sections">
     <button type="button" class="tab is-on" data-tab="lookup">Look up</button>
     <button type="button" class="tab" data-tab="chain">Option chain</button>
+    <button type="button" class="tab" data-tab="vol">Volatility map</button>
     <button type="button" class="tab" data-tab="price">Price &amp; payoff</button>
     <button type="button" class="tab" data-tab="strategy">Strategy</button>
   </nav>
@@ -28,12 +29,14 @@
       <h2>Look up a ticker</h2>
       <p class="intro">Start here for a live stock price. If the feed is down, the other tabs still work with numbers you type.</p>
       <form id="lookup-form" class="bar">
-        <label class="grow">
-          <span>Ticker</span>
-          <input id="q-symbol" value="AAPL" autocomplete="off" spellcheck="false">
-          <small>A US stock or ETF symbol, such as AAPL, MSFT, or SPY.</small>
-        </label>
-        <button type="submit" class="primary" id="lookup-btn">Look up</button>
+        <div class="control-line">
+          <label class="grow">
+            <span>Ticker</span>
+            <input id="q-symbol" value="AAPL" autocomplete="off" spellcheck="false">
+          </label>
+          <button type="submit" class="primary" id="lookup-btn">Look up</button>
+        </div>
+        <small>A US stock or ETF symbol, such as AAPL, MSFT, or SPY.</small>
       </form>
       <div id="lookup-status" class="status" role="status"></div>
       <div id="lookup-card" class="card" hidden></div>
@@ -65,7 +68,7 @@
           <input id="c-div" type="number" step="0.1" min="0" value="0">
           <small>Annual dividend as a percent of the price. Use 0 if it pays none.</small>
         </label>
-        <button type="submit" class="primary" id="chain-btn">Load chain</button>
+        <button type="submit" class="primary field-action" id="chain-btn">Load chain</button>
       </form>
       <div id="chain-status" class="status" role="status"></div>
       <div id="chain-summary" class="card" hidden></div>
@@ -91,6 +94,35 @@
         </table>
       </div>
       <p class="fine" id="chain-help" hidden>IV is implied volatility: the volatility that makes the model match the market price. Model and delta use one volatility for the whole chain, shown above, so you can compare that flat assumption with the market. Bid is a buyer’s offer. Ask is a seller’s price.</p>
+    </section>
+
+    <section id="vol" class="panel" hidden>
+      <h2>Volatility map</h2>
+      <p class="intro">Each cell is the implied volatility for one strike and one expiration. A higher number means the option market is pricing in a bigger move. Blank cells had no usable quote. They are not zero.</p>
+      <form id="vol-form" class="bar">
+        <div class="control-line">
+          <label class="grow">
+            <span>Ticker</span>
+            <input id="v-symbol" value="AAPL" autocomplete="off" spellcheck="false">
+          </label>
+          <button type="submit" class="primary" id="vol-btn">Show map</button>
+        </div>
+        <small>Uses the same symbol as Look up. The map reads a few nearby expirations so it stays quick.</small>
+      </form>
+      <div class="vol-switch" role="group" aria-label="Calls or puts">
+        <button type="button" class="tab is-on" id="vol-calls" data-kind="call">Calls</button>
+        <button type="button" class="tab" id="vol-puts" data-kind="put">Puts</button>
+      </div>
+      <div id="vol-status" class="status" role="status"></div>
+      <div id="vol-legend" class="legend" hidden>
+        <span>Lower volatility</span>
+        <span class="legend-bar" aria-hidden="true"></span>
+        <span>Higher volatility</span>
+        <span class="legend-blank">Blank: no quote</span>
+      </div>
+      <div class="table-wrap" id="vol-wrap" hidden>
+        <table id="vol-table" class="heat"></table>
+      </div>
     </section>
 
     <section id="price" class="panel" hidden>

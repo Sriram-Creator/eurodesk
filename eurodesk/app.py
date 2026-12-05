@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .market import get_chain, get_quote
+from .market import get_chain, get_iv_surface, get_quote
 from .pricing import analyze_position, price_option
 
 log = logging.getLogger("eurodesk")
@@ -84,6 +84,11 @@ def health():
 @app.get("/api/quote")
 def quote(symbol: str):
     return get_quote(symbol)
+
+
+@app.get("/api/iv")
+def iv_surface(symbol: str, kind: str = "call"):
+    return get_iv_surface(symbol, kind)
 
 
 @app.get("/api/chain")
